@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rubik's Clock · 7-Simul Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* single (day) theme */
+    --bg:#f1ece0; --bg2:#fbf8f0; --panel:#fffdf7; --line:#e3dccb;
+    --ink:#2c2820; --ink2:#6b6456; --ink3:#a59b86;
+    --brass:#a9781c; --brass-d:#caa24a; --steel:#3f7fa8; --green:#5f8f4a; --red:#bf5544;
+    --face:#fcfaf3; --hand:#2c2820; --mark12:#e8590c;
+    --app-bg:
+      radial-gradient(1200px 700px at 50% -10%, #ffffff 0, transparent 60%),
+      radial-gradient(900px 600px at 50% -5%, rgba(169,120,28,.07), transparent 55%),
+      #ece5d6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--app-bg);
+    color:var(--ink); font-family:"JetBrains Mono",monospace;
+    min-height:100vh; padding:16px 16px 22px; -webkit-font-smoothing:antialiased;
+  }
+  button.primary{color:#fff8ec}
+  .wrap{max-width:1500px;margin:0 auto;padding:0 6px}
+  header{text-align:center;margin-bottom:10px}
+  h1{font-family:"Fraunces",serif;font-weight:600;font-size:clamp(22px,3.4vw,34px);letter-spacing:.5px;
+     color:var(--ink)}
+  h1 em{font-style:italic;color:var(--brass)}
+  .sub{color:var(--ink3);font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-top:3px}
+
+  .bar{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+       padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.4);flex:1 1 360px;min-width:320px;
+       display:flex;flex-direction:column;justify-content:space-between}
+  .scram-label{color:var(--ink3);font-size:11px;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+  .scram{font-size:clamp(18px,2.2vw,24px);font-weight:500;letter-spacing:.5px;word-spacing:5px;
+         line-height:1.85;color:var(--ink);user-select:all}
+  .scram .y2{color:var(--brass);font-weight:700}
+  .scram .sline{display:block}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  button{font-family:"JetBrains Mono",monospace;font-size:15px;font-weight:600;cursor:pointer;
+    border:1px solid var(--line);background:var(--bg2);color:var(--ink);padding:12px 22px;border-radius:10px;
+    transition:.15s;letter-spacing:.5px}
+  button:hover{border-color:var(--brass-d);color:var(--brass)}
+  button.primary{background:var(--brass);color:#1a1407;border-color:var(--brass);font-weight:700}
+  button.primary:hover{background:#e3b566;color:#1a1407}
+  button:disabled{opacity:.35;cursor:default;color:var(--ink3);border-color:var(--line)}
+  .timerwrap{display:flex;justify-content:center;margin:2px 0 16px}
+  .timer{font-size:clamp(54px,11vw,84px);font-weight:700;color:var(--ink2);letter-spacing:1px;
+    line-height:1;font-variant-numeric:tabular-nums;transition:color .15s}
+  .timer.pending{color:var(--red)}
+  .timer.ready{color:var(--brass)}
+  .timer.running{color:var(--steel)}
+  .timer.solved{color:var(--green)}
+  .thint{width:100%;text-align:left;color:var(--ink2);font-size:12.5px;letter-spacing:.5px;line-height:1.6;margin-top:8px}
+  .iconbtn{padding:9px 12px;font-size:15px;line-height:1}
+  button.on{background:var(--brass);color:#1a1407;border-color:var(--brass);font-weight:700}
+  button.on:hover{color:#1a1407}
+  button.on{color:#fff8ec}
+  .methods{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 10px}
+  .mlabel{color:var(--ink3);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-right:2px}
+  .mbtn{font-size:12px;padding:7px 12px}
+  .mbtn i{font-style:normal;opacity:.7;font-size:11px}
+  .gridwrap{position:relative}
+  .cover{position:absolute;inset:-7px;border-radius:12px;background:var(--panel);border:1.5px dashed var(--brass-d);
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;user-select:none;z-index:20}
+  .cover.show{display:flex}
+  .cover span{font-family:"Fraunces",serif;font-size:22px;color:var(--brass);letter-spacing:3px}
+  .cover small{font-size:10px;color:var(--ink3);letter-spacing:1px}
+  .flipstep{display:flex;flex-direction:column;justify-content:center}
+  .bar,.face-card,.sol,button{transition:background .35s,border-color .15s,color .15s}
+
+  .toprow{display:flex;gap:24px;align-items:stretch;flex-wrap:wrap;margin-bottom:24px}
+  .faces{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;align-items:stretch;flex:0 0 auto}
+  .face-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px 12px;
+    box-shadow:0 12px 40px rgba(0,0,0,.4)}
+  /* two-tone dials (real-puzzle style); card frames stay light, only the dials carry color */
+  #front{ --face:#dce8f1; --line:#a9c1d6; --ink3:#5b7a96; --hand:#2f516e; --bg2:#dce8f1; }
+  .face-card.night #back{ --face:#28384a; --line:#43586c; --ink3:#8398ac; --hand:#eaf1f7; --bg2:#28384a; }
+  .face-title{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .face-title b{font-family:"Fraunces",serif;font-weight:600;font-size:18px}
+  .face-title span{color:var(--ink3);font-size:10px;letter-spacing:2px;text-transform:uppercase}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .cell{position:relative}
+  .clk{display:block}
+  .corner-mark{position:absolute;width:13px;height:13px;border-radius:50%;z-index:4;
+    box-sizing:border-box;transition:.2s ease;transform:scale(.82);
+    /* DOWN = deep recessed hole */
+    background:radial-gradient(circle at 50% 45%, rgba(0,0,0,.6), rgba(0,0,0,.25) 60%, transparent 100%), var(--bg2);
+    border:1px solid rgba(0,0,0,.35);
+    box-shadow:inset 0 2.5px 4px rgba(0,0,0,.75), inset 0 -1px 1.5px rgba(255,255,255,.25)}
+  .corner-mark.up{
+    /* UP = tall raised, domed brass post */
+    background:radial-gradient(circle at 35% 26%, #ffeec0 0%, var(--brass) 44%, var(--brass-d) 100%);
+    border:1px solid var(--brass-d);
+    box-shadow:0 5px 9px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.4), 0 0 11px rgba(212,162,78,.5),
+               inset 0 1.5px 2.5px rgba(255,255,255,.7);
+    transform:scale(1.42)}
+  .cm-0{right:-7px;bottom:-7px}   /* UL pin: between UL corner & center */
+  .cm-2{left:-7px;bottom:-7px}    /* UR pin */
+  .cm-6{right:-7px;top:-7px}      /* DL pin */
+  .cm-8{left:-7px;top:-7px}       /* DR pin */
+
+  .sol{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px;
+    box-shadow:0 12px 40px rgba(0,0,0,.4)}
+  .sol h2{font-family:"Fraunces",serif;font-weight:600;font-size:18px;margin-bottom:4px}
+  .sol .note{color:var(--ink3);font-size:11px;line-height:1.55;margin-bottom:12px}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:9px}
+  .step{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:11px 10px;text-align:center;
+    transition:.18s;cursor:pointer}
+  .step:hover{border-color:var(--brass-d);transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.18)}
+  .step.active{border-color:var(--brass);background:#f8edcf;box-shadow:0 0 0 1px var(--brass-d) inset}
+  .step.done{opacity:.5}
+  .step.zero{opacity:.4}
+  .step.zero.active{opacity:.85}
+  .step .n{font-size:10px;color:var(--ink3);letter-spacing:1px}
+  .pinpad{display:grid;grid-template-columns:repeat(2,1fr);gap:3px;width:30px;margin:7px auto 9px}
+  .pin{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--ink3)}
+  .pin.up{background:var(--brass);border-color:var(--brass);box-shadow:0 0 5px rgba(212,162,78,.5)}
+  .step .turn{font-size:12px;line-height:1.7;font-weight:500}
+  .step .turn .lab{color:var(--ink3);font-size:10px}
+  .step .turn .fr{color:var(--ink)}
+  .step .turn .bk{color:var(--steel)}
+  .scrub{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .scrub input[type=range]{flex:1;accent-color:var(--brass)}
+  .scrub .pos{font-size:12px;color:var(--ink2);min-width:96px;text-align:right}
+  .hidden{display:none}
+  .legend{font-size:10px;color:var(--ink3);margin-top:10px;line-height:1.6}
+  .legend b{color:var(--brass)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Rubik's Clock · <em>7-Simul</em> Trainer</h1>
+    <div class="sub">scramble · visualize · step-solve · time</div>
+  </header>
+
+  <div class="timerwrap"><div class="timer" id="timer">0.000</div></div>
+
+  <div class="toprow">
+  <div class="bar">
+    <div class="bartop">
+      <div class="scram-label">Scramble (WCA)</div>
+      <div class="scram" id="scram"></div>
+    </div>
+    <div class="controls">
+      <button class="primary" id="new">↻ New Scramble</button>
+      <button id="reveal">Reveal Solution</button>
+      <button id="reset">Reset View</button>
+      <button id="memo">Memo Mode</button>
+      <div class="thint">SPACE：长按约0.5秒变黄→松开起跑（轻敲不会启动）· 跑表时敲一下停 &nbsp;|&nbsp; ENTER 换题 · ←/→ 翻步</div>
+    </div>
+  </div>
+
+  <div class="faces">
+    <div class="face-card">
+      <div class="face-title"><b>Front</b><span>9 dials</span></div>
+      <div class="gridwrap"><div class="grid" id="front"></div>
+        <div class="cover"><span>MEMO</span><small>按住偷看</small></div></div>
+    </div>
+    <div class="face-card night">
+      <div class="face-title"><b>Back</b><span>9 dials</span></div>
+      <div class="gridwrap"><div class="grid" id="back"></div>
+        <div class="cover"><span>MEMO</span><small>按住偷看</small></div></div>
+    </div>
+  </div>
+  </div>
+
+  <div class="sol hidden" id="solpanel">
+    <h2>Solution <span style="font-size:12px;color:var(--ink3)">(computed answer key)</span></h2>
+    <div class="methods">
+      <span class="mlabel">流派 Method</span>
+      <button class="mbtn on" data-m="opt">7-Simul · no-flip <i>(7 moves)</i></button>
+      <button class="mbtn" data-m="optimal">Optimal · least-turning <i>(analysis)</i></button>
+      <button class="mbtn" data-m="flip">Beginner · one-wheel <i>(front → y2 → back)</i></button>
+    </div>
+    <div class="note">Set pins UP as shown (brass = up), then turn. +n = CW, −n = CCW.
+      In 7-Simul each step turns TWO wheels at once —
+      <span style="color:var(--ink)">front</span> up-group &amp;
+      <span style="color:var(--steel)">back</span> down-group.</div>
+    <div class="steps" id="steps"></div>
+    <div class="scrub">
+      <button id="prev">◀ Prev</button>
+      <input type="range" id="range" min="0" max="7" value="0">
+      <button id="next">Next ▶</button>
+      <div class="pos" id="pos">Scrambled</div>
+    </div>
+    <div class="legend">
+      Drag the slider / Prev·Next (or click a step) to apply moves one at a time.
+      <b>7-Simul (no-flip)</b> is the advanced / competition method (Tommy Cherry family) — a fixed set of 7 configs, each turning two wheels at once, no flip.
+      <b>Optimal</b> searches every 7-config basis and returns the solve with the <b>least total turning</b> (an analysis tool — the config set changes per scramble, so it's not a fixed human method).
+      <b>Beginner</b> is the fixed 14-turn method: 9 front → flip → 5 back (greyed = no turn). All are computed &amp; verified.
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== core mechanics + 7-simul solver (verified, ported from Python) ===== */
+const N=14;
+const F_single={UL:[[0,1],[4,1],[7,1],[8,1]],UR:[[1,1],[4,1],[5,1],[8,1]],DL:[[2,1],[7,1],[6,1],[8,1]],DR:[[3,1],[5,1],[6,1],[8,1]]};
+const B_single={UL:[[1,-1],[9,1],[12,1],[13,1]],UR:[[0,-1],[9,1],[10,1],[13,1]],DL:[[3,-1],[12,1],[11,1],[13,1]],DR:[[2,-1],[10,1],[11,1],[13,1]]};
+const TOK_PINS={UR:['UR'],DR:['DR'],DL:['DL'],UL:['UL'],U:['UL','UR'],R:['UR','DR'],D:['DL','DR'],L:['UL','DL'],ALL:['UL','UR','DL','DR']};
+const MIRROR={UL:'UR',UR:'UL',DL:'DR',DR:'DL'}, ALLPINS=['UL','UR','DL','DR'];
+const mod12=v=>(((v%12)+12)%12);
+function collapse(p){const a={};for(const[c,s]of p)a[c]=(a[c]||0)+s;const o={};for(const c in a)o[c]=a[c]>0?1:-1;return o;}
+const frontEffect=t=>{let p=[];for(const k of TOK_PINS[t])p=p.concat(F_single[k]);return collapse(p);};
+const backEffect =t=>{let p=[];for(const k of TOK_PINS[t])p=p.concat(B_single[k]);return collapse(p);};
+function apply(st,eff,t){for(const c in eff)st[c]=mod12(st[c]+eff[c]*t);}
+function parseScramble(s){const fm=[],bm=[];let cur='F';for(const tk of s.trim().split(/\s+/)){if(tk.toLowerCase()==='y2'){cur='B';continue;}let i=0;while(i<tk.length&&/[A-Za-z]/.test(tk[i]))i++;let name=tk.slice(0,i),rest=tk.slice(i),sg=1;if(rest&&(rest.endsWith('+')||rest.endsWith('-'))){sg=rest.endsWith('+')?1:-1;rest=rest.slice(0,-1);}const amt=parseInt(rest||'0',10)*sg;(cur==='F'?fm:bm).push([name,amt]);}return{fm,bm};}
+function scrambleToState(fm,bm){const st=Array(N).fill(0);for(const[t,a]of fm)apply(st,frontEffect(t),a);for(const[t,a]of bm)apply(st,backEffect(t),a);return st;}
+function simulMoveEffect(up){let a=[];for(const p of up)a=a.concat(F_single[p]);let b=[];for(const p of ALLPINS)if(!up.includes(p))b=b.concat(B_single[MIRROR[p]]);return[collapse(a),collapse(b)];}
+function invMod(a){a=mod12(a);for(let x=1;x<12;x++)if(a*x%12===1)return x;return null;}
+function matInverse(A){const n=A.length;const M=A.map((r,i)=>r.concat(Array.from({length:n},(_,j)=>i===j?1:0)));let r=0;for(let col=0;col<n;col++){let p=-1;for(let i=r;i<n;i++)if(invMod(M[i][col])!==null){p=i;break;}if(p<0)return null;[M[r],M[p]]=[M[p],M[r]];const ip=invMod(M[r][col]);M[r]=M[r].map(x=>x*ip%12);for(let i=0;i<n;i++)if(i!==r&&M[i][col]%12){const f=mod12(M[i][col]);M[i]=M[i].map((x,k)=>mod12(x-f*M[r][k]));}r++;}return M.map(row=>row.slice(n));}
+const matvec=(M,v)=>M.map(row=>mod12(row.reduce((s,x,j)=>s+x*v[j],0)));
+const SEQ=[['UL'],['UR'],['UL','UR'],['DL','UL'],['DR','UL'],['DR','UR'],['DL','DR']];
+const _M=(()=>{const M=Array.from({length:N},()=>Array(N).fill(0));let col=0;for(const up of SEQ){const[ae,be]=simulMoveEffect(up);for(const c in ae)M[c][col]=mod12(ae[c]);col++;for(const c in be)M[c][col]=mod12(be[c]);col++;}return M;})();
+const INV=matInverse(_M);
+function solve7(state){const b=state.map(v=>mod12(-v));const x=matvec(INV,b);return SEQ.map((up,i)=>({up,a:x[2*i]%12,b:x[2*i+1]%12}));}
+
+/* ---- Flip family: front-up moves -> y2 -> back-up moves (computed, verified) ---- */
+const FLIP=[['F','UR'],['F','DR'],['F','DL'],['F','UL'],['F','U'],['F','R'],['F','D'],['F','L'],['F','ALL'],
+            ['B','UR'],['B','DR'],['B','DL'],['B','U'],['B','R']];
+const effOf=(s,t)=> s==='F'?frontEffect(t):backEffect(t);
+const _MF=(()=>{const M=Array.from({length:N},()=>Array(N).fill(0));
+  FLIP.forEach(([s,t],col)=>{const e=effOf(s,t);for(const c in e)M[c][col]=mod12(e[c]);});return M;})();
+const INVF=matInverse(_MF);
+function solveFlip(state){const b=state.map(v=>mod12(-v));
+  const x=INVF.map(row=>mod12(row.reduce((s,xx,j)=>s+xx*b[j],0)));
+  return FLIP.map(([s,t],i)=>({side:s,token:t,amt:x[i]%12}));}
+/* ---- Optimal (least-turning) no-flip solver: search every 7-config basis, robust mod-12 solve ---- */
+const _inv3={1:1,2:2}, _inv4={1:1,3:3};
+function _solveMod(M0,b0,p,inv){const n=M0.length;const M=M0.map((r,i)=>r.map(x=>((x%p)+p)%p).concat([((b0[i]%p)+p)%p]));
+  for(let col=0,r=0;col<n;col++,r++){let pr=-1;for(let i=r;i<n;i++)if(inv[M[i][col]]!==undefined){pr=i;break;}if(pr<0)return null;[M[r],M[pr]]=[M[pr],M[r]];
+    const ip=inv[M[r][col]];for(let k=col;k<=n;k++)M[r][k]=(M[r][k]*ip)%p;
+    for(let i=0;i<n;i++)if(i!==r&&M[i][col]){const f=M[i][col];for(let k=col;k<=n;k++)M[i][k]=(((M[i][k]-f*M[r][k])%p)+p)%p;}}
+  return M.map(row=>row[n]);}
+const _crt=(r4,r3)=>((r4+4*((((r3-r4)%3)+3)%3))%12+12)%12;     // x≡r4(4), x≡r3(3)
+function _solve12(M,b){const x4=_solveMod(M,b,4,_inv4);if(!x4)return null;const x3=_solveMod(M,b,3,_inv3);if(!x3)return null;
+  return x4.map((v,i)=>_crt(((v%4)+4)%4,((x3[i]%3)+3)%3));}
+function _inv2(M){const n=M.length;const rows=M.map(r=>{let x=0;for(let j=0;j<n;j++)if(r[j]&1)x|=(1<<j);return x;});  // GF(2) invertibility prune
+  let used=0;for(let col=0;col<n;col++){let pr=-1;for(let i=0;i<n;i++)if(!(used&(1<<i))&&(rows[i]&(1<<col))){pr=i;break;}if(pr<0)return false;used|=(1<<pr);
+    for(let i=0;i<n;i++)if(i!==pr&&(rows[i]&(1<<col)))rows[i]^=rows[pr];}return true;}
+const _vecOf=eff=>{const v=Array(N).fill(0);for(const k in eff)v[k]=mod12(eff[k]);return v;};
+const _CFG=(()=>{const out=[];for(let mask=1;mask<15;mask++){const up=ALLPINS.filter((_,i)=>mask&(1<<i));const[ae,be]=simulMoveEffect(up);out.push({up,ae:_vecOf(ae),be:_vecOf(be)});}return out;})();
+const _short=v=>{v=mod12(v);return Math.min(v,12-v);};
+function* _combos(n,k,s,acc){s=s||0;acc=acc||[];if(acc.length===k){yield acc;return;}for(let i=s;i<=n-(k-acc.length);i++){acc.push(i);yield* _combos(n,k,i+1,acc);acc.pop();}}
+function solveOptimal(state){const b=state.map(v=>mod12(-v));let best=null;
+  for(const combo of _combos(_CFG.length,7)){
+    const M=Array.from({length:N},()=>Array(14).fill(0));
+    for(let c=0;c<7;c++){const cf=_CFG[combo[c]];for(let r=0;r<N;r++){M[r][2*c]=cf.ae[r];M[r][2*c+1]=cf.be[r];}}
+    if(!_inv2(M))continue;
+    const x=_solve12(M,b);if(!x)continue;
+    let tt=0,nc=0;for(let c=0;c<7;c++){const a=x[2*c],bb=x[2*c+1];tt+=_short(a)+_short(bb);if(mod12(a)||mod12(bb))nc++;}
+    if(!best||tt<best.tt||(tt===best.tt&&nc<best.nc))best={combo:combo.slice(),x:x.slice(),tt,nc};}
+  if(!best)return [];
+  const steps=[];for(let c=0;c<7;c++){const a=mod12(best.x[2*c]),bb=mod12(best.x[2*c+1]);if(a||bb)steps.push({up:_CFG[best.combo[c]].up,a,b:bb});}
+  return steps;}
+
+function randomScramble(){const f=['UR','DR','DL','UL','U','R','D','L','ALL'],bk=['U','R','D','L','ALL'];const sgn=v=>{v=mod12(v);return v===0?'0+':(v<=6?v+'+':(12-v)+'-');};const parts=[],fm=[],bm=[];for(const t of f){const v=Math.floor(Math.random()*12);fm.push([t,v]);parts.push(t+sgn(v));}parts.push('y2');for(const t of bk){const v=Math.floor(Math.random()*12);bm.push([t,v]);parts.push(t+sgn(v));}return{notation:parts.join(' '),state:scrambleToState(fm,bm)};}
+
+/* ===== rendering ===== */
+// front grid order -> state idx ; back grid -> state idx (corners shared, shown same value)
+const FRONT_MAP=[0,4,1, 7,8,5, 2,6,3];
+const BACK_MAP =[1,9,0, 12,13,10, 3,11,2];
+const CORNER_CELLS=[0,2,6,8];
+const CORNER_PIN_F={0:'UL',2:'UR',6:'DL',8:'DR'};
+const CORNER_PIN_B={0:'UR',2:'UL',6:'DR',8:'DL'};  // back is mirrored L-R
+
+function clockSVG(){
+  // a single analog dial, hand starts at 12. viewBox 72 (was 64) so the SAME-size circle (r=29)
+  // has room OUTSIDE it for the tick marks; svg pixel size scales too so the circle renders unchanged.
+  const ns="http://www.w3.org/2000/svg", C=36;
+  const svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox","0 0 72 72");svg.setAttribute("width","72");svg.setAttribute("height","72");
+  svg.classList.add("clk");
+  const face=document.createElementNS(ns,"circle");
+  face.setAttribute("cx",C);face.setAttribute("cy",C);face.setAttribute("r",29);
+  face.setAttribute("fill","var(--face)");face.setAttribute("stroke","var(--line)");face.setAttribute("stroke-width","1.5");
+  svg.appendChild(face);
+  for(let h=0;h<12;h++){
+    const a=h*30*Math.PI/180, is12=(h===0), card=(h%3===0);
+    if(card){                       // 12, 3, 6, 9 -> line ticks
+      const r1=30.5, r2=is12?35:34.5;
+      const ln=document.createElementNS(ns,"line");
+      ln.setAttribute("x1",C+r1*Math.sin(a));ln.setAttribute("y1",C-r1*Math.cos(a));
+      ln.setAttribute("x2",C+r2*Math.sin(a));ln.setAttribute("y2",C-r2*Math.cos(a));
+      ln.setAttribute("stroke",is12?"var(--mark12)":"var(--ink3)");
+      ln.setAttribute("stroke-width",is12?3.8:1.8);
+      ln.setAttribute("stroke-linecap","round");
+      svg.appendChild(ln);
+    }else{                          // others -> small dots
+      const r=32.3, c=document.createElementNS(ns,"circle");
+      c.setAttribute("cx",C+r*Math.sin(a));c.setAttribute("cy",C-r*Math.cos(a));
+      c.setAttribute("r",1.15);c.setAttribute("fill","var(--ink3)");
+      svg.appendChild(c);
+    }
+  }
+  const hand=document.createElementNS(ns,"polygon");
+  // arrow: triangular head + slim shaft — longer reach (tip at r=26)
+  hand.setAttribute("points","36,10 39.6,21 37.2,21 37.2,37.5 34.8,37.5 34.8,21 32.4,21");
+  hand.setAttribute("fill","var(--hand)");
+  hand.setAttribute("stroke","var(--hand)");hand.setAttribute("stroke-width","0.6");
+  hand.setAttribute("stroke-linejoin","round");
+  hand.style.transformOrigin=C+"px "+C+"px";hand.style.transition="transform .45s cubic-bezier(.34,1.2,.5,1)";
+  svg.appendChild(hand);
+  const dot=document.createElementNS(ns,"circle");
+  dot.setAttribute("cx",C);dot.setAttribute("cy",C);dot.setAttribute("r",3.2);dot.setAttribute("fill","var(--brass)");
+  dot.setAttribute("stroke","var(--hand)");dot.setAttribute("stroke-width","0.7");
+  svg.appendChild(dot);
+  svg._hand=hand;
+  return svg;
+}
+function buildGrid(el,cpMap){el.innerHTML="";const cells=[],pins={};for(let i=0;i<9;i++){const c=document.createElement("div");c.className="cell";const s=clockSVG();c.appendChild(s);if(CORNER_CELLS.includes(i)){const m=document.createElement("div");m.className="corner-mark cm-"+i;m.title="pin (shared)";c.appendChild(m);pins[cpMap[i]]=m;}el.appendChild(c);cells.push(s);}return {cells,pins};}
+
+const _front=buildGrid(document.getElementById("front"),CORNER_PIN_F);
+const _back =buildGrid(document.getElementById("back"),CORNER_PIN_B);
+const frontCells=_front.cells, backCells=_back.cells;
+function setPins(frontUp){
+  ['UL','UR','DL','DR'].forEach(p=>{
+    const fu = !!frontUp && frontUp.has(p);
+    _front.pins[p].classList.toggle("up", !!frontUp && fu);
+    _back.pins[p].classList.toggle("up", !!frontUp && !fu);
+  });
+}
+
+function renderState(st){
+  FRONT_MAP.forEach((idx,i)=>{frontCells[i]._hand.style.transform=`rotate(${st[idx]*30}deg)`;});
+  // shared corners (state idx 0..3) read MIRRORED (negated) on the back face — same axle, opposite side
+  BACK_MAP.forEach((idx,i)=>{const v=(idx<4? -st[idx] : st[idx]);backCells[i]._hand.style.transform=`rotate(${v*30}deg)`;});
+}
+
+/* ===== app state ===== */
+let cur=null, method='opt', steps=[], stepIdx=0, memo=false;
+function buildSteps(){
+  if(method==='opt'){
+    steps=solve7(cur.state).map(s=>({type:'simul',up:s.up,a:s.a,b:s.b}));
+  }else if(method==='optimal'){
+    steps=solveOptimal(cur.state).map(s=>({type:'simul',up:s.up,a:s.a,b:s.b}));
+  }else{
+    const sf=solveFlip(cur.state);   // FIXED 14 turns: 9 front + flip + 5 back (0 = skip)
+    const fr=sf.filter(m=>m.side==='F').map(m=>({type:'single',side:'F',token:m.token,amt:m.amt}));
+    const bk=sf.filter(m=>m.side==='B').map(m=>({type:'single',side:'B',token:m.token,amt:m.amt}));
+    steps=[...fr,{type:'flip'},...bk];
+  }
+}
+function applyStep(st,s){
+  if(s.type==='simul'){const[ae,be]=simulMoveEffect(s.up);apply(st,ae,s.a);apply(st,be,s.b);}
+  else if(s.type==='single'){apply(st,effOf(s.side,s.token),s.amt);}
+}
+function stateAfter(k){const st=cur.state.slice();for(let i=0;i<k;i++)applyStep(st,steps[i]);return st;}
+function fmtTurn(v){v=mod12(v);if(v===0)return"0";return v<=6?("+"+v):("−"+(12-v));}
+const pinpad=up=>['UL','UR','DL','DR'].map(p=>`<div class="pin ${up.includes(p)?'up':''}"></div>`).join("");
+function renderSteps(){
+  const wrap=document.getElementById("steps");wrap.innerHTML="";
+  steps.forEach((s,i)=>{
+    const d=document.createElement("div");
+    const isZero=(s.type==='simul')?(mod12(s.a)===0&&mod12(s.b)===0):(s.type==='single'?mod12(s.amt)===0:false);
+    const cls="step"+(i<stepIdx?" done":"")+(i===stepIdx?" active":"")+(isZero?" zero":"");
+    if(s.type==='simul'){
+      const ud=[...s.up].sort()[0], dd=ALLPINS.find(p=>!s.up.includes(p));
+      d.className=cls;
+      d.innerHTML=`<div class="n">STEP ${i+1}</div><div class="pinpad">${pinpad(s.up)}</div>
+        <div class="turn"><span class="lab">F·@${ud}</span> <span class="fr">${fmtTurn(s.a)}</span><br>
+        <span class="lab">B·@${dd}</span> <span class="bk">${fmtTurn(-s.b)}</span></div>`;
+    }else if(s.type==='single'){
+      const up=TOK_PINS[s.token], c=s.side==='F'?'fr':'bk', lab=s.side==='F'?'FRONT':'BACK';
+      d.className=cls;
+      d.innerHTML=`<div class="n">STEP ${i+1}</div><div class="pinpad">${pinpad(up)}</div>
+        <div class="turn"><span class="lab">${lab}·${s.token}</span><br>
+        <span class="${c}" style="font-size:16px;font-weight:700">${fmtTurn(s.amt)}</span></div>`;
+    }else{
+      d.className=cls+" flipstep";
+      d.innerHTML=`<div class="n">FLIP</div><div style="font-size:24px;margin:8px 0;color:var(--brass)">↻</div>
+        <div class="turn"><span class="lab">y2 翻面</span></div>`;
+    }
+    d.title="跳到这一步";
+    d.onclick=()=>{ if(revealed) setStep(i); };
+    wrap.appendChild(d);
+  });
+}
+function activePins(){   // -> Set of PHYSICAL pins pushed toward the FRONT, or null
+  if(!revealed || stepIdx>=steps.length) return null;
+  const s=steps[stepIdx];
+  if(s.type==='simul') return new Set(s.up);                  // operator=front: up-set is toward front
+  if(s.type==='single'){
+    if(s.side==='F') return new Set(TOK_PINS[s.token]);       // front move: tokens are physical
+    // back move: token pins are BACK-VIEW; physical toward-back = MIRROR(...); front-up = the rest
+    const towardBack=new Set(TOK_PINS[s.token].map(p=>MIRROR[p]));
+    return new Set(ALLPINS.filter(p=>!towardBack.has(p)));
+  }
+  return null; // flip
+}
+function setStep(k){const mx=steps.length;stepIdx=Math.max(0,Math.min(mx,k));renderState(stateAfter(stepIdx));
+  setPins(activePins());
+  const r=document.getElementById("range");r.max=mx;r.value=stepIdx;
+  document.getElementById("pos").textContent= stepIdx===0?"Scrambled":(stepIdx===mx?"Solved ✓":("After step "+stepIdx));
+  renderSteps();}
+
+/* ===== speedcube-style timer: HOLD SPACE to arm -> release to start -> tap to stop ===== */
+let t0=null,traf=null,tState='idle',armTimer=null;
+const HOLD_MS=500;                 // must hold at least this long to arm (anti-misfire)
+const timerEl=document.getElementById("timer");
+const fmtT=ms=>(ms/1000).toFixed(3);
+function setTState(s){tState=s;timerEl.classList.remove("pending","ready","running","solved");
+  if(s==='pending')timerEl.classList.add("pending");
+  else if(s==='holding')timerEl.classList.add("ready");
+  else if(s==='running')timerEl.classList.add("running");
+  else if(s==='stopped')timerEl.classList.add("solved");}
+function tick(){if(tState!=='running')return;timerEl.textContent=fmtT(performance.now()-t0);traf=requestAnimationFrame(tick);}
+function timerDown(){            // SPACE pressed
+  if(tState==='running'){       // -> stop
+    cancelAnimationFrame(traf);timerEl.textContent=fmtT(performance.now()-t0);setTState('stopped');return;
+  }
+  // idle/stopped -> press; only arms (ready) after holding HOLD_MS
+  timerEl.textContent="0.000";setTState('pending');
+  clearTimeout(armTimer);
+  armTimer=setTimeout(()=>{ if(tState==='pending') setTState('holding'); }, HOLD_MS);
+}
+function timerUp(){              // SPACE released
+  clearTimeout(armTimer);
+  if(tState==='holding'){ t0=performance.now();setTState('running');tick(); }   // armed -> start
+  else if(tState==='pending'){ setTState('idle'); }                             // released too soon -> no start
+}
+
+/* actions */
+let revealed=false;
+function newScramble(){
+  cur=randomScramble();buildSteps();stepIdx=0;revealed=false;
+  const toks=cur.notation.split(" ");
+  const yi=toks.indexOf("y2");
+  const fmt=t=>t==="y2"?`<span class="y2">y2</span>`:t;
+  let html;
+  if(yi>=0){
+    const l1=toks.slice(0,yi).join(" ");
+    const l2=toks.slice(yi).map(fmt).join(" ");
+    html=`<span class="sline">${l1}</span><span class="sline">${l2}</span>`;
+  }else{ html=toks.map(fmt).join(" "); }
+  document.getElementById("scram").innerHTML=html;
+  document.getElementById("solpanel").classList.add("hidden");
+  const rb=document.getElementById("reveal");rb.textContent="Reveal Solution";rb.classList.remove("on");
+  const r=document.getElementById("range");r.max=steps.length;r.value=0;
+  renderState(cur.state);setPins(null);
+  document.getElementById("pos").textContent="Scrambled";
+  if(memo) coverFaces(true);
+}
+function reveal(){   // toggle, like Memo
+  if(!revealed){
+    revealed=true;
+    document.getElementById("solpanel").classList.remove("hidden");
+    const b=document.getElementById("reveal");b.textContent="Hide Solution";b.classList.add("on");
+    setStep(stepIdx);
+  }else{
+    revealed=false;
+    document.getElementById("solpanel").classList.add("hidden");
+    const b=document.getElementById("reveal");b.textContent="Reveal Solution";b.classList.remove("on");
+    renderState(cur.state);setPins(null);
+    document.getElementById("pos").textContent="Scrambled";
+    document.getElementById("range").value=0;
+  }
+}
+function setMethod(m){method=m;buildSteps();stepIdx=0;
+  document.querySelectorAll(".mbtn").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+  setStep(0);
+}
+function coverFaces(c){document.querySelectorAll(".cover").forEach(el=>el.classList.toggle("show",c));}
+
+document.getElementById("new").onclick=newScramble;
+document.getElementById("reveal").onclick=reveal;
+document.getElementById("reset").onclick=()=>{ if(revealed) setStep(0); };
+document.getElementById("prev").onclick=()=>{ if(revealed && stepIdx>0) setStep(stepIdx-1); };
+document.getElementById("next").onclick=()=>{ if(revealed && stepIdx<steps.length) setStep(stepIdx+1); };
+document.getElementById("range").oninput=e=>{ if(revealed) setStep(+e.target.value); else e.target.value=0; };
+document.querySelectorAll(".mbtn").forEach(b=>b.onclick=()=>setMethod(b.dataset.m));
+document.getElementById("memo").onclick=()=>{memo=!memo;document.getElementById("memo").classList.toggle("on",memo);coverFaces(memo);};
+let peeking=false;
+document.querySelectorAll(".cover").forEach(el=>{
+  el.addEventListener("pointerdown",e=>{if(!memo)return;e.preventDefault();coverFaces(false);peeking=true;});
+});
+document.addEventListener("pointerup",()=>{if(memo&&peeking){coverFaces(true);peeking=false;}});
+
+/* keys: SPACE = timer (hold/release/tap), ENTER = new scramble, arrows = step */
+let spaceHeld=false;
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space"){e.preventDefault(); if(!spaceHeld){spaceHeld=true;timerDown();} return;}
+  if(e.key==="ArrowRight"){e.preventDefault();document.getElementById("next").click();}
+  else if(e.key==="ArrowLeft"){e.preventDefault();document.getElementById("prev").click();}
+  else if(e.key==="Enter"){newScramble();}
+});
+document.addEventListener("keyup",e=>{
+  if(e.code==="Space"){spaceHeld=false;timerUp();}
+});
+
+newScramble();
+</script>
+</body>
+</html>
